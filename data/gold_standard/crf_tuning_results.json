@@ -1,0 +1,1264 @@
+{
+  "metadata": {
+    "experiment_name": "Conditional Random Field (CRF) Sequence Tagger Tuning & Evaluation",
+    "timestamp": "2026-10-26T18:18:11Z",
+    "dataset": "PULSE 101 Synthetic Handover Corpus",
+    "total_documents": 101,
+    "cross_validation_folds": 5,
+    "partitioning_protocol": "Document-Level Stratified 3-Way Split (Train / Val / Test)",
+    "leak_prevention": "CRF trained strictly on Train fold during tuning; Val fold used solely for hyperparameter selection; Test fold evaluated once per fold.",
+    "primary_selection_metric": "Strict Span F1 on Validation Fold",
+    "hardware_environment": {
+      "platform": "Windows-11-10.0.26200-SP0",
+      "python_version": "3.13.1",
+      "cpu_count": 12,
+      "cuda_available": false,
+      "elapsed_seconds": 70.37
+    }
+  },
+  "hyperparameter_search_space": {
+    "c1": [
+      0.0,
+      0.01,
+      0.1
+    ],
+    "c2": [
+      0.0,
+      0.01,
+      0.1
+    ],
+    "algorithm": "lbfgs",
+    "max_iterations": 100,
+    "all_possible_transitions": true
+  },
+  "selected_configurations_per_fold": [
+    {
+      "fold": "fold_0",
+      "best_param": {
+        "c1": 0.1,
+        "c2": 0.0
+      },
+      "val_strict_f1": 57.45
+    },
+    {
+      "fold": "fold_1",
+      "best_param": {
+        "c1": 0.0,
+        "c2": 0.01
+      },
+      "val_strict_f1": 58.22
+    },
+    {
+      "fold": "fold_2",
+      "best_param": {
+        "c1": 0.0,
+        "c2": 0.01
+      },
+      "val_strict_f1": 59.09
+    },
+    {
+      "fold": "fold_3",
+      "best_param": {
+        "c1": 0.1,
+        "c2": 0.1
+      },
+      "val_strict_f1": 66.33
+    },
+    {
+      "fold": "fold_4",
+      "best_param": {
+        "c1": 0.1,
+        "c2": 0.01
+      },
+      "val_strict_f1": 61.3
+    }
+  ],
+  "overall_test_metrics": {
+    "token_accuracy": {
+      "mean": 78.23,
+      "std": 3.05
+    },
+    "strict_span_metrics": {
+      "precision": {
+        "mean": 62.95,
+        "std": 4.41
+      },
+      "recall": {
+        "mean": 57.7,
+        "std": 2.75
+      },
+      "f1": {
+        "mean": 60.2,
+        "std": 3.45
+      }
+    },
+    "lenient_span_metrics": {
+      "precision": {
+        "mean": 81.98,
+        "std": 4.16
+      },
+      "recall": {
+        "mean": 75.17,
+        "std": 1.95
+      },
+      "f1": {
+        "mean": 78.41,
+        "std": 2.85
+      }
+    },
+    "computational_efficiency": {
+      "training_time_seconds": {
+        "mean": 1.73,
+        "std": 0.23
+      },
+      "inference_latency_ms_per_doc": {
+        "mean": 2.16,
+        "std": 1.42
+      }
+    }
+  },
+  "per_class_strict_metrics": {
+    "Demographics_Bed": {
+      "f1_mean": 99.2,
+      "f1_std": 1.6,
+      "precision_mean": 98.46,
+      "recall_mean": 100.0
+    },
+    "Demographics_Name": {
+      "f1_mean": 0.68,
+      "f1_std": 1.36,
+      "precision_mean": 1.0,
+      "recall_mean": 0.51
+    },
+    "Demographics_Age": {
+      "f1_mean": 95.43,
+      "f1_std": 6.78,
+      "precision_mean": 95.89,
+      "recall_mean": 95.05
+    },
+    "Demographics_Gender": {
+      "f1_mean": 94.49,
+      "f1_std": 1.08,
+      "precision_mean": 93.08,
+      "recall_mean": 95.95
+    },
+    "Demographics_Doctor": {
+      "f1_mean": 85.64,
+      "f1_std": 6.34,
+      "precision_mean": 91.13,
+      "recall_mean": 80.88
+    },
+    "Clinical_Condition": {
+      "f1_mean": 50.59,
+      "f1_std": 12.17,
+      "precision_mean": 51.2,
+      "recall_mean": 50.4
+    },
+    "Clinical_Observation": {
+      "f1_mean": 50.32,
+      "f1_std": 5.9,
+      "precision_mean": 50.08,
+      "recall_mean": 50.83
+    },
+    "Medication": {
+      "f1_mean": 46.97,
+      "f1_std": 15.0,
+      "precision_mean": 51.51,
+      "recall_mean": 43.24
+    },
+    "Investigation_Procedure": {
+      "f1_mean": 15.7,
+      "f1_std": 3.58,
+      "precision_mean": 18.16,
+      "recall_mean": 14.29
+    },
+    "Plan_Goal": {
+      "f1_mean": 19.26,
+      "f1_std": 6.17,
+      "precision_mean": 21.48,
+      "recall_mean": 18.56
+    },
+    "Care_Activity": {
+      "f1_mean": 65.64,
+      "f1_std": 18.07,
+      "precision_mean": 71.57,
+      "recall_mean": 62.22
+    }
+  },
+  "direct_comparison_with_logistic_regression": {
+    "logistic_regression": {
+      "token_accuracy": 78.52,
+      "strict_f1": 51.69,
+      "strict_precision": 47.02,
+      "strict_recall": 57.52,
+      "lenient_f1": 73.49
+    },
+    "crf": {
+      "token_accuracy": 78.23,
+      "strict_f1": 60.2,
+      "strict_precision": 62.95,
+      "strict_recall": 57.7,
+      "lenient_f1": 78.41
+    },
+    "delta_strict_f1": 8.51,
+    "delta_lenient_f1": 4.92,
+    "delta_token_acc": -0.29
+  },
+  "per_fold_evaluations": [
+    {
+      "fold_name": "fold_0",
+      "selected_param": {
+        "c1": 0.1,
+        "c2": 0.0
+      },
+      "training_time_seconds": 2.17,
+      "inference_time_seconds": 0.0349,
+      "latency_per_doc_ms": 1.66,
+      "tuning_history": [
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.19,
+          "val_token_acc": 77.1,
+          "val_strict_f1": 53.16,
+          "val_lenient_f1": 75.97
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.132,
+          "val_token_acc": 77.67,
+          "val_strict_f1": 54.74,
+          "val_lenient_f1": 75.39
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.587,
+          "val_token_acc": 78.65,
+          "val_strict_f1": 55.72,
+          "val_lenient_f1": 76.16
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.413,
+          "val_token_acc": 74.91,
+          "val_strict_f1": 53.17,
+          "val_lenient_f1": 72.93
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.603,
+          "val_token_acc": 78.3,
+          "val_strict_f1": 56.07,
+          "val_lenient_f1": 76.21
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.579,
+          "val_token_acc": 78.65,
+          "val_strict_f1": 56.51,
+          "val_lenient_f1": 77.15
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.436,
+          "val_token_acc": 77.21,
+          "val_strict_f1": 57.45,
+          "val_lenient_f1": 74.91
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.708,
+          "val_token_acc": 76.64,
+          "val_strict_f1": 56.27,
+          "val_lenient_f1": 74.79
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.547,
+          "val_token_acc": 78.76,
+          "val_strict_f1": 57.07,
+          "val_lenient_f1": 77.0
+        }
+      ],
+      "test_token_accuracy": 75.35,
+      "test_metrics": {
+        "strict": {
+          "precision": 65.01,
+          "recall": 60.5,
+          "f1": 62.68,
+          "tp": 288,
+          "fp": 155,
+          "fn": 188
+        },
+        "lenient": {
+          "precision": 79.91,
+          "recall": 74.37,
+          "f1": 77.04,
+          "tp": 354,
+          "fp": 89,
+          "fn": 122
+        },
+        "per_class_strict": {
+          "Demographics_Bed": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 27,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Name": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 20,
+            "fn": 41
+          },
+          "Demographics_Age": {
+            "precision": 95.24,
+            "recall": 100.0,
+            "f1": 97.56,
+            "tp": 20,
+            "fp": 1,
+            "fn": 0
+          },
+          "Demographics_Gender": {
+            "precision": 92.25,
+            "recall": 95.97,
+            "f1": 94.07,
+            "tp": 119,
+            "fp": 10,
+            "fn": 5
+          },
+          "Demographics_Doctor": {
+            "precision": 95.24,
+            "recall": 86.96,
+            "f1": 90.91,
+            "tp": 20,
+            "fp": 1,
+            "fn": 3
+          },
+          "Clinical_Condition": {
+            "precision": 60.87,
+            "recall": 60.87,
+            "f1": 60.87,
+            "tp": 28,
+            "fp": 18,
+            "fn": 18
+          },
+          "Clinical_Observation": {
+            "precision": 57.14,
+            "recall": 55.17,
+            "f1": 56.14,
+            "tp": 48,
+            "fp": 36,
+            "fn": 39
+          },
+          "Medication": {
+            "precision": 38.1,
+            "recall": 32.0,
+            "f1": 34.78,
+            "tp": 8,
+            "fp": 13,
+            "fn": 17
+          },
+          "Investigation_Procedure": {
+            "precision": 17.39,
+            "recall": 11.43,
+            "f1": 13.79,
+            "tp": 4,
+            "fp": 19,
+            "fn": 31
+          },
+          "Plan_Goal": {
+            "precision": 14.63,
+            "recall": 20.0,
+            "f1": 16.9,
+            "tp": 6,
+            "fp": 35,
+            "fn": 24
+          },
+          "Care_Activity": {
+            "precision": 80.0,
+            "recall": 44.44,
+            "f1": 57.14,
+            "tp": 8,
+            "fp": 2,
+            "fn": 10
+          }
+        }
+      }
+    },
+    {
+      "fold_name": "fold_1",
+      "selected_param": {
+        "c1": 0.0,
+        "c2": 0.01
+      },
+      "training_time_seconds": 1.55,
+      "inference_time_seconds": 0.031,
+      "latency_per_doc_ms": 1.55,
+      "tuning_history": [
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.629,
+          "val_token_acc": 75.94,
+          "val_strict_f1": 55.99,
+          "val_lenient_f1": 74.65
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.767,
+          "val_token_acc": 77.03,
+          "val_strict_f1": 58.22,
+          "val_lenient_f1": 76.69
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.659,
+          "val_token_acc": 76.51,
+          "val_strict_f1": 58.17,
+          "val_lenient_f1": 76.92
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.623,
+          "val_token_acc": 75.25,
+          "val_strict_f1": 56.87,
+          "val_lenient_f1": 75.36
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.557,
+          "val_token_acc": 75.3,
+          "val_strict_f1": 57.24,
+          "val_lenient_f1": 75.77
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.252,
+          "val_token_acc": 76.0,
+          "val_strict_f1": 57.52,
+          "val_lenient_f1": 76.53
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.243,
+          "val_token_acc": 74.32,
+          "val_strict_f1": 56.09,
+          "val_lenient_f1": 74.46
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.123,
+          "val_token_acc": 73.63,
+          "val_strict_f1": 56.5,
+          "val_lenient_f1": 74.14
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.121,
+          "val_token_acc": 76.63,
+          "val_strict_f1": 57.42,
+          "val_lenient_f1": 76.48
+        }
+      ],
+      "test_token_accuracy": 79.33,
+      "test_metrics": {
+        "strict": {
+          "precision": 59.36,
+          "recall": 55.92,
+          "f1": 57.59,
+          "tp": 241,
+          "fp": 165,
+          "fn": 190
+        },
+        "lenient": {
+          "precision": 79.8,
+          "recall": 75.17,
+          "f1": 77.42,
+          "tp": 324,
+          "fp": 82,
+          "fn": 107
+        },
+        "per_class_strict": {
+          "Demographics_Bed": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 27,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Name": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 20,
+            "fn": 40
+          },
+          "Demographics_Age": {
+            "precision": 84.21,
+            "recall": 80.0,
+            "f1": 82.05,
+            "tp": 16,
+            "fp": 3,
+            "fn": 4
+          },
+          "Demographics_Gender": {
+            "precision": 92.63,
+            "recall": 94.62,
+            "f1": 93.62,
+            "tp": 88,
+            "fp": 7,
+            "fn": 5
+          },
+          "Demographics_Doctor": {
+            "precision": 94.74,
+            "recall": 85.71,
+            "f1": 90.0,
+            "tp": 18,
+            "fp": 1,
+            "fn": 3
+          },
+          "Clinical_Condition": {
+            "precision": 50.91,
+            "recall": 41.18,
+            "f1": 45.53,
+            "tp": 28,
+            "fp": 27,
+            "fn": 40
+          },
+          "Clinical_Observation": {
+            "precision": 42.11,
+            "recall": 52.46,
+            "f1": 46.72,
+            "tp": 32,
+            "fp": 44,
+            "fn": 29
+          },
+          "Medication": {
+            "precision": 40.0,
+            "recall": 33.33,
+            "f1": 36.36,
+            "tp": 6,
+            "fp": 9,
+            "fn": 12
+          },
+          "Investigation_Procedure": {
+            "precision": 17.24,
+            "recall": 20.83,
+            "f1": 18.87,
+            "tp": 5,
+            "fp": 24,
+            "fn": 19
+          },
+          "Plan_Goal": {
+            "precision": 34.21,
+            "recall": 27.66,
+            "f1": 30.59,
+            "tp": 13,
+            "fp": 25,
+            "fn": 34
+          },
+          "Care_Activity": {
+            "precision": 61.54,
+            "recall": 66.67,
+            "f1": 64.0,
+            "tp": 8,
+            "fp": 5,
+            "fn": 4
+          }
+        }
+      }
+    },
+    {
+      "fold_name": "fold_2",
+      "selected_param": {
+        "c1": 0.0,
+        "c2": 0.01
+      },
+      "training_time_seconds": 1.572,
+      "inference_time_seconds": 0.029,
+      "latency_per_doc_ms": 1.45,
+      "tuning_history": [
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.116,
+          "val_token_acc": 74.68,
+          "val_strict_f1": 56.61,
+          "val_lenient_f1": 74.71
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.149,
+          "val_token_acc": 75.51,
+          "val_strict_f1": 59.09,
+          "val_lenient_f1": 77.14
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.115,
+          "val_token_acc": 76.88,
+          "val_strict_f1": 58.36,
+          "val_lenient_f1": 78.29
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.104,
+          "val_token_acc": 73.53,
+          "val_strict_f1": 57.38,
+          "val_lenient_f1": 75.56
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.112,
+          "val_token_acc": 73.53,
+          "val_strict_f1": 57.65,
+          "val_lenient_f1": 75.92
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.092,
+          "val_token_acc": 76.11,
+          "val_strict_f1": 58.47,
+          "val_lenient_f1": 78.28
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.103,
+          "val_token_acc": 75.62,
+          "val_strict_f1": 58.43,
+          "val_lenient_f1": 76.96
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.08,
+          "val_token_acc": 74.96,
+          "val_strict_f1": 57.86,
+          "val_lenient_f1": 75.95
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.103,
+          "val_token_acc": 74.85,
+          "val_strict_f1": 57.72,
+          "val_lenient_f1": 77.37
+        }
+      ],
+      "test_token_accuracy": 76.92,
+      "test_metrics": {
+        "strict": {
+          "precision": 57.63,
+          "recall": 54.71,
+          "f1": 56.13,
+          "tp": 238,
+          "fp": 175,
+          "fn": 197
+        },
+        "lenient": {
+          "precision": 78.21,
+          "recall": 74.25,
+          "f1": 76.18,
+          "tp": 323,
+          "fp": 90,
+          "fn": 112
+        },
+        "per_class_strict": {
+          "Demographics_Bed": {
+            "precision": 92.31,
+            "recall": 100.0,
+            "f1": 96.0,
+            "tp": 24,
+            "fp": 2,
+            "fn": 0
+          },
+          "Demographics_Name": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 20,
+            "fn": 40
+          },
+          "Demographics_Age": {
+            "precision": 100.0,
+            "recall": 95.24,
+            "f1": 97.56,
+            "tp": 20,
+            "fp": 0,
+            "fn": 1
+          },
+          "Demographics_Gender": {
+            "precision": 94.5,
+            "recall": 96.26,
+            "f1": 95.37,
+            "tp": 103,
+            "fp": 6,
+            "fn": 4
+          },
+          "Demographics_Doctor": {
+            "precision": 83.33,
+            "recall": 71.43,
+            "f1": 76.92,
+            "tp": 15,
+            "fp": 3,
+            "fn": 6
+          },
+          "Clinical_Condition": {
+            "precision": 39.53,
+            "recall": 38.64,
+            "f1": 39.08,
+            "tp": 17,
+            "fp": 26,
+            "fn": 27
+          },
+          "Clinical_Observation": {
+            "precision": 41.43,
+            "recall": 40.28,
+            "f1": 40.85,
+            "tp": 29,
+            "fp": 41,
+            "fn": 43
+          },
+          "Medication": {
+            "precision": 41.38,
+            "recall": 36.36,
+            "f1": 38.71,
+            "tp": 12,
+            "fp": 17,
+            "fn": 21
+          },
+          "Investigation_Procedure": {
+            "precision": 20.83,
+            "recall": 16.67,
+            "f1": 18.52,
+            "tp": 5,
+            "fp": 19,
+            "fn": 25
+          },
+          "Plan_Goal": {
+            "precision": 9.76,
+            "recall": 15.38,
+            "f1": 11.94,
+            "tp": 4,
+            "fp": 37,
+            "fn": 22
+          },
+          "Care_Activity": {
+            "precision": 69.23,
+            "recall": 52.94,
+            "f1": 60.0,
+            "tp": 9,
+            "fp": 4,
+            "fn": 8
+          }
+        }
+      }
+    },
+    {
+      "fold_name": "fold_3",
+      "selected_param": {
+        "c1": 0.1,
+        "c2": 0.1
+      },
+      "training_time_seconds": 1.719,
+      "inference_time_seconds": 0.0997,
+      "latency_per_doc_ms": 4.99,
+      "tuning_history": [
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.215,
+          "val_token_acc": 80.68,
+          "val_strict_f1": 61.46,
+          "val_lenient_f1": 81.3
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.239,
+          "val_token_acc": 81.7,
+          "val_strict_f1": 64.78,
+          "val_lenient_f1": 81.73
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.225,
+          "val_token_acc": 82.65,
+          "val_strict_f1": 65.65,
+          "val_lenient_f1": 82.91
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.224,
+          "val_token_acc": 81.86,
+          "val_strict_f1": 61.41,
+          "val_lenient_f1": 82.43
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.217,
+          "val_token_acc": 82.73,
+          "val_strict_f1": 64.89,
+          "val_lenient_f1": 83.19
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.189,
+          "val_token_acc": 83.99,
+          "val_strict_f1": 65.44,
+          "val_lenient_f1": 83.56
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.199,
+          "val_token_acc": 82.26,
+          "val_strict_f1": 66.11,
+          "val_lenient_f1": 83.56
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.24,
+          "val_token_acc": 82.57,
+          "val_strict_f1": 65.54,
+          "val_lenient_f1": 83.78
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.223,
+          "val_token_acc": 83.99,
+          "val_strict_f1": 66.33,
+          "val_lenient_f1": 83.93
+        }
+      ],
+      "test_token_accuracy": 75.89,
+      "test_metrics": {
+        "strict": {
+          "precision": 62.63,
+          "recall": 55.86,
+          "f1": 59.05,
+          "tp": 248,
+          "fp": 148,
+          "fn": 196
+        },
+        "lenient": {
+          "precision": 82.07,
+          "recall": 73.2,
+          "f1": 77.38,
+          "tp": 325,
+          "fp": 71,
+          "fn": 119
+        },
+        "per_class_strict": {
+          "Demographics_Bed": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 24,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Name": {
+            "precision": 5.0,
+            "recall": 2.56,
+            "f1": 3.39,
+            "tp": 1,
+            "fp": 19,
+            "fn": 38
+          },
+          "Demographics_Age": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 20,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Gender": {
+            "precision": 90.65,
+            "recall": 96.04,
+            "f1": 93.27,
+            "tp": 97,
+            "fp": 10,
+            "fn": 4
+          },
+          "Demographics_Doctor": {
+            "precision": 88.24,
+            "recall": 71.43,
+            "f1": 78.95,
+            "tp": 15,
+            "fp": 2,
+            "fn": 6
+          },
+          "Clinical_Condition": {
+            "precision": 34.69,
+            "recall": 43.59,
+            "f1": 38.64,
+            "tp": 17,
+            "fp": 32,
+            "fn": 22
+          },
+          "Clinical_Observation": {
+            "precision": 53.95,
+            "recall": 49.4,
+            "f1": 51.57,
+            "tp": 41,
+            "fp": 35,
+            "fn": 42
+          },
+          "Medication": {
+            "precision": 58.06,
+            "recall": 43.9,
+            "f1": 50.0,
+            "tp": 18,
+            "fp": 13,
+            "fn": 23
+          },
+          "Investigation_Procedure": {
+            "precision": 14.29,
+            "recall": 7.14,
+            "f1": 9.52,
+            "tp": 2,
+            "fp": 12,
+            "fn": 26
+          },
+          "Plan_Goal": {
+            "precision": 23.81,
+            "recall": 16.13,
+            "f1": 19.23,
+            "tp": 5,
+            "fp": 16,
+            "fn": 26
+          },
+          "Care_Activity": {
+            "precision": 47.06,
+            "recall": 47.06,
+            "f1": 47.06,
+            "tp": 8,
+            "fp": 9,
+            "fn": 9
+          }
+        }
+      }
+    },
+    {
+      "fold_name": "fold_4",
+      "selected_param": {
+        "c1": 0.1,
+        "c2": 0.01
+      },
+      "training_time_seconds": 1.625,
+      "inference_time_seconds": 0.0234,
+      "latency_per_doc_ms": 1.17,
+      "tuning_history": [
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.248,
+          "val_token_acc": 73.69,
+          "val_strict_f1": 56.05,
+          "val_lenient_f1": 73.89
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.239,
+          "val_token_acc": 75.19,
+          "val_strict_f1": 58.13,
+          "val_lenient_f1": 75.27
+        },
+        {
+          "params": {
+            "c1": 0.0,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.247,
+          "val_token_acc": 76.49,
+          "val_strict_f1": 60.47,
+          "val_lenient_f1": 77.52
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.213,
+          "val_token_acc": 73.79,
+          "val_strict_f1": 56.58,
+          "val_lenient_f1": 74.56
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.225,
+          "val_token_acc": 74.88,
+          "val_strict_f1": 60.22,
+          "val_lenient_f1": 75.82
+        },
+        {
+          "params": {
+            "c1": 0.01,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.221,
+          "val_token_acc": 76.39,
+          "val_strict_f1": 60.89,
+          "val_lenient_f1": 77.33
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.0
+          },
+          "fit_time_seconds": 1.165,
+          "val_token_acc": 77.37,
+          "val_strict_f1": 61.06,
+          "val_lenient_f1": 77.43
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.01
+          },
+          "fit_time_seconds": 1.188,
+          "val_token_acc": 77.32,
+          "val_strict_f1": 61.3,
+          "val_lenient_f1": 77.4
+        },
+        {
+          "params": {
+            "c1": 0.1,
+            "c2": 0.1
+          },
+          "fit_time_seconds": 1.192,
+          "val_token_acc": 77.58,
+          "val_strict_f1": 61.23,
+          "val_lenient_f1": 77.99
+        }
+      ],
+      "test_token_accuracy": 83.68,
+      "test_metrics": {
+        "strict": {
+          "precision": 70.14,
+          "recall": 61.51,
+          "f1": 65.55,
+          "tp": 195,
+          "fp": 83,
+          "fn": 122
+        },
+        "lenient": {
+          "precision": 89.93,
+          "recall": 78.86,
+          "f1": 84.03,
+          "tp": 250,
+          "fp": 28,
+          "fn": 67
+        },
+        "per_class_strict": {
+          "Demographics_Bed": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 25,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Name": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 20,
+            "fn": 40
+          },
+          "Demographics_Age": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 20,
+            "fp": 0,
+            "fn": 0
+          },
+          "Demographics_Gender": {
+            "precision": 95.38,
+            "recall": 96.88,
+            "f1": 96.12,
+            "tp": 62,
+            "fp": 3,
+            "fn": 2
+          },
+          "Demographics_Doctor": {
+            "precision": 94.12,
+            "recall": 88.89,
+            "f1": 91.43,
+            "tp": 16,
+            "fp": 1,
+            "fn": 2
+          },
+          "Clinical_Condition": {
+            "precision": 70.0,
+            "recall": 67.74,
+            "f1": 68.85,
+            "tp": 21,
+            "fp": 9,
+            "fn": 10
+          },
+          "Clinical_Observation": {
+            "precision": 55.77,
+            "recall": 56.86,
+            "f1": 56.31,
+            "tp": 29,
+            "fp": 23,
+            "fn": 22
+          },
+          "Medication": {
+            "precision": 80.0,
+            "recall": 70.59,
+            "f1": 75.0,
+            "tp": 12,
+            "fp": 3,
+            "fn": 5
+          },
+          "Investigation_Procedure": {
+            "precision": 21.05,
+            "recall": 15.38,
+            "f1": 17.78,
+            "tp": 4,
+            "fp": 15,
+            "fn": 22
+          },
+          "Plan_Goal": {
+            "precision": 25.0,
+            "recall": 13.64,
+            "f1": 17.65,
+            "tp": 3,
+            "fp": 9,
+            "fn": 19
+          },
+          "Care_Activity": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "dataset": "PULSE Synthetic Nursing Handover (101 Documents)",
+  "evaluation_protocol": "Stratified Document-Level 5-Fold Cross-Validation",
+  "rule_based_baseline": {
+    "strict_span_metrics": {
+      "precision_mean": 44.53,
+      "precision_std": 4.09,
+      "recall_mean": 17.7,
+      "recall_std": 2.29,
+      "f1_mean": 25.31,
+      "f1_std": 2.96
+    },
+    "lenient_span_metrics": {
+      "precision_mean": 85.75,
+      "precision_std": 2.75,
+      "recall_mean": 34.03,
+      "recall_std": 2.61,
+      "f1_mean": 48.69,
+      "f1_std": 2.97
+    },
+    "per_fold": [
+      {
+        "strict": {
+          "precision": 41.81,
+          "recall": 15.55,
+          "f1": 22.66,
+          "tp": 74,
+          "fp": 103,
+          "fn": 402
+        },
+        "lenient": {
+          "precision": 87.57,
+          "recall": 32.56,
+          "f1": 47.47,
+          "tp": 155,
+          "fp": 22,
+          "fn": 321
+        }
+      },
+      {
+        "strict": {
+          "precision": 43.6,
+          "recall": 17.4,
+          "f1": 24.88,
+          "tp": 75,
+          "fp": 97,
+          "fn": 356
+        },
+        "lenient": {
+          "precision": 83.14,
+          "recall": 33.18,
+          "f1": 47.43,
+          "tp": 143,
+          "fp": 29,
+          "fn": 288
+        }
+      },
+      {
+        "strict": {
+          "precision": 40.54,
+          "recall": 17.24,
+          "f1": 24.19,
+          "tp": 75,
+          "fp": 110,
+          "fn": 360
+        },
+        "lenient": {
+          "precision": 83.78,
+          "recall": 35.63,
+          "f1": 50.0,
+          "tp": 155,
+          "fp": 30,
+          "fn": 280
+        }
+      },
+      {
+        "strict": {
+          "precision": 44.44,
+          "recall": 16.22,
+          "f1": 23.76,
+          "tp": 72,
+          "fp": 90,
+          "fn": 372
+        },
+        "lenient": {
+          "precision": 83.95,
+          "recall": 30.63,
+          "f1": 44.88,
+          "tp": 136,
+          "fp": 26,
+          "fn": 308
+        }
+      },
+      {
+        "strict": {
+          "precision": 52.24,
+          "recall": 22.08,
+          "f1": 31.04,
+          "tp": 70,
+          "fp": 64,
+          "fn": 247
+        },
+        "lenient": {
+          "precision": 90.3,
+          "recall": 38.17,
+          "f1": 53.66,
+          "tp": 121,
+          "fp": 13,
+          "fn": 196
+        }
+      }
+    ]
+  },
+  "statistical_classifier_baseline": {
+    "token_accuracy_mean": 78.52,
+    "token_accuracy_std": 3.17,
+    "strict_span_metrics": {
+      "precision_mean": 47.48,
+      "precision_std": 5.61,
+      "recall_mean": 58.09,
+      "recall_std": 3.27,
+      "f1_mean": 52.2,
+      "f1_std": 4.62
+    },
+    "lenient_span_metrics": {
+      "precision_mean": 72.86,
+      "precision_std": 5.32,
+      "recall_mean": 89.37,
+      "recall_std": 0.95,
+      "f1_mean": 80.19,
+      "f1_std": 3.47
+    },
+    "per_fold": [
+      {
+        "strict": {
+          "precision": 45.59,
+          "recall": 58.61,
+          "f1": 51.29,
+          "tp": 279,
+          "fp": 333,
+          "fn": 197
+        },
+        "lenient": {
+          "precision": 69.12,
+          "recall": 88.87,
+          "f1": 77.76,
+          "tp": 423,
+          "fp": 189,
+          "fn": 53
+        }
+      },
+      {
+        "strict": {
+          "precision": 45.89,
+          "recall": 55.68,
+          "f1": 50.31,
+          "tp": 240,
+          "fp": 283,
+          "fn": 191
+        },
+        "lenient": {
+          "precision": 72.85,
+          "recall": 88.4,
+          "f1": 79.87,
+          "tp": 381,
+          "fp": 142,
+          "fn": 50
+        }
+      },
+      {
+        "strict": {
+          "precision": 41.98,
+          "recall": 54.71,
+          "f1": 47.5,
+          "tp": 238,
+          "fp": 329,
+          "fn": 197
+        },
+        "lenient": {
+          "precision": 68.43,
+          "recall": 89.2,
+          "f1": 77.45,
+          "tp": 388,
+          "fp": 179,
+          "fn": 47
+        }
+      },
+      {
+        "strict": {
+          "precision": 45.62,
+          "recall": 57.43,
+          "f1": 50.85,
+          "tp": 255,
+          "fp": 304,
+          "fn": 189
+        },
+        "lenient": {
+          "precision": 70.84,
+          "recall": 89.19,
+          "f1": 78.96,
+          "tp": 396,
+          "fp": 163,
+          "fn": 48
+        }
+      },
+      {
+        "strict": {
+          "precision": 58.33,
+          "recall": 64.04,
+          "f1": 61.05,
+          "tp": 203,
+          "fp": 145,
+          "fn": 114
+        },
+        "lenient": {
+          "precision": 83.05,
+          "recall": 91.17,
+          "f1": 86.92,
+          "tp": 289,
+          "fp": 59,
+          "fn": 28
+        }
+      }
+    ]
+  }
+}
