@@ -1,7 +1,7 @@
 {
   "metadata": {
     "experiment_name": "Category-Wise Hybrid Rule + CRF Comparative Evaluation",
-    "timestamp": "2026-10-26T04:59:14Z",
+    "timestamp": "2026-12-09T09:48:37Z",
     "dataset": "PULSE 101 Synthetic Handover Corpus",
     "total_documents": 101,
     "cross_validation_folds": 5,
@@ -11,7 +11,7 @@
       "platform": "Windows-11-10.0.26200-SP0",
       "python_version": "3.13.1",
       "cpu_count": 12,
-      "elapsed_seconds": 11.31
+      "elapsed_seconds": 17.65
     }
   },
   "model_comparison_overall": {
@@ -27,8 +27,8 @@
         "std": 3.99
       },
       "latency_ms_per_doc": {
-        "mean": 6.25,
-        "std": 1.87
+        "mean": 10.04,
+        "std": 3.87
       }
     },
     "crf_alone": {
@@ -43,8 +43,8 @@
         "std": 2.83
       },
       "latency_ms_per_doc": {
-        "mean": 2.15,
-        "std": 0.28
+        "mean": 3.82,
+        "std": 1.75
       }
     },
     "hybrid_extractor": {
@@ -59,8 +59,8 @@
         "std": 2.89
       },
       "latency_ms_per_doc": {
-        "mean": 10.33,
-        "std": 1.69
+        "mean": 15.98,
+        "std": 3.91
       }
     },
     "deltas_hybrid_vs_crf": {
@@ -487,9 +487,9 @@
       "attributes_bound_count": 446,
       "conflicts_resolved_count": 37,
       "latencies_ms": {
-        "rule": 9.65,
-        "crf": 2.55,
-        "hybrid": 11.6
+        "rule": 17.29,
+        "crf": 3.18,
+        "hybrid": 13.31
       }
     },
     {
@@ -821,9 +821,9 @@
       "attributes_bound_count": 395,
       "conflicts_resolved_count": 38,
       "latencies_ms": {
-        "rule": 5.81,
-        "crf": 2.26,
-        "hybrid": 11.01
+        "rule": 7.76,
+        "crf": 2.73,
+        "hybrid": 19.62
       }
     },
     {
@@ -1155,9 +1155,9 @@
       "attributes_bound_count": 404,
       "conflicts_resolved_count": 47,
       "latencies_ms": {
-        "rule": 6.0,
-        "crf": 2.04,
-        "hybrid": 11.23
+        "rule": 10.02,
+        "crf": 3.19,
+        "hybrid": 20.58
       }
     },
     {
@@ -1489,9 +1489,9 @@
       "attributes_bound_count": 403,
       "conflicts_resolved_count": 31,
       "latencies_ms": {
-        "rule": 5.86,
-        "crf": 2.23,
-        "hybrid": 10.81
+        "rule": 9.16,
+        "crf": 7.29,
+        "hybrid": 16.31
       }
     },
     {
@@ -1823,9 +1823,9 @@
       "attributes_bound_count": 279,
       "conflicts_resolved_count": 11,
       "latencies_ms": {
-        "rule": 3.9,
-        "crf": 1.69,
-        "hybrid": 6.99
+        "rule": 5.99,
+        "crf": 2.73,
+        "hybrid": 10.08
       }
     }
   ]
