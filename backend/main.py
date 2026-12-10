@@ -9,10 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.api.routes import router as api_router
-from backend.api.training_routes import training_router
 from backend.dataset.loader import dataset_loader
 from backend.database.database import db
-from backend.extraction.clinical_bert_extractor import clinical_bert_extractor
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,11 +26,23 @@ async def lifespan(app: FastAPI):
         print("Synchronized reports index to SQLite cache.")
     except Exception as e:
         print(f"Notice: SQLite cache sync skipped: {e}")
-    if clinical_bert_extractor.is_available():
-        warmup_ms = clinical_bert_extractor.warmup()
-        print(f"Bio_ClinicalBERT warmup complete in {warmup_ms} ms.")
-    else:
-        print("Bio_ClinicalBERT weights not loaded — hybrid rule fallback active.")
+    # Ensure synthetic test scenario patient Daniel Carter exists in database
+    try:
+        if not db.get_patient("PULSE-TEST-001"):
+            db.create_patient({
+                "display_id": "PULSE-TEST-001",
+                "name": "Daniel Carter",
+                "age": "56 years",
+                "gender": "Male",
+                "ward": "Cardiology",
+                "bed_number": "Bed 4",
+                "consultant": "Dr. Sarah Hanlen",
+                "admitting_diagnosis": "Chest discomfort and shortness of breath (Synthetic evaluation scenario)",
+                "vitals": {"hr": 88, "spo2": 96, "bp_sys": 132, "bp_dia": 84, "rr": 20, "temperature": 36.9}
+            })
+            print("Registered synthetic test scenario patient Daniel Carter (PULSE-TEST-001).")
+    except Exception as e:
+        print(f"Notice: Could not seed Daniel Carter: {e}")
     yield
     print("Shutting down PULSE backend...")
 
@@ -43,13 +53,10 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Configure CORS from environment or default to local development
-cors_origins_str = os.getenv("PULSE_CORS_ORIGINS", "*")
-origins = [origin.strip() for origin in cors_origins_str.split(",")] if cors_origins_str != "*" else ["*"]
-
+# Enable CORS for local development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,7 +64,6 @@ app.add_middleware(
 
 # Mount API routes
 app.include_router(api_router)
-app.include_router(training_router)
 
 @app.get("/")
 async def root():

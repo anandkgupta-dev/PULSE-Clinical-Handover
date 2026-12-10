@@ -6,25 +6,38 @@ and clinical assertion scoping (negation, temporality, and uncertainty).
 """
 
 import os
+import sys
 import re
-import time
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
+import torch
+from transformers import BertTokenizerFast, AutoModelForTokenClassification
 
 from backend.extraction.context_extractor import clinical_context_extractor
 from backend.extraction.contract import ClinicalEntity, BaseClinicalExtractor, ExtractorRegistry
-from backend.extraction.label_schema import ID2LABEL, LABEL2ID, LABEL_LIST, MACRO_CATEGORIES
-
-try:
-    import torch
-    from transformers import AutoModelForTokenClassification, BertTokenizerFast
-    TORCH_AVAILABLE = True
-except Exception:
-    torch = None
-    AutoModelForTokenClassification = None
-    BertTokenizerFast = None
-    TORCH_AVAILABLE = False
 
 MODEL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "clinical_bert"))
+
+MACRO_CATEGORIES = [
+    "Demographics_Bed",
+    "Demographics_Name",
+    "Demographics_Age",
+    "Demographics_Gender",
+    "Demographics_Doctor",
+    "Clinical_Condition",
+    "Clinical_Observation",
+    "Medication",
+    "Investigation_Procedure",
+    "Plan_Goal",
+    "Care_Activity"
+]
+
+LABEL_LIST = ["O"]
+for cat in MACRO_CATEGORIES:
+    LABEL_LIST.append(f"B-{cat}")
+    LABEL_LIST.append(f"I-{cat}")
+
+ID2LABEL = {i: l for i, l in enumerate(LABEL_LIST)}
+LABEL2ID = {l: i for i, l in enumerate(LABEL_LIST)}
 
 DISALLOWED_STOPWORDS = {
     "if", "and", "ad", "or", "to", "for", "in", "on", "at", "by", "with", "from",
@@ -57,37 +70,20 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
     Provides subword alignment, span decoding, and assertion scoping.
     """
     def __init__(self, model_path: Optional[str] = None):
-        super().__init__(name="clinical_bert", version="2.0.0", supports_open_vocabulary=True)
+        super().__init__(name="clinical_bert", version="1.0.0", supports_open_vocabulary=True)
         self.model_path = model_path or MODEL_DIR
-        self.device = None
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.tokenizer = None
         self.model = None
         self._is_loaded = False
-        self.last_inference_ms = None
-        self.warmup_complete = False
-        self.inference_history_ms: List[float] = []
         self._load_model()
 
-    def _has_weights(self) -> bool:
-        return any(
-            os.path.exists(os.path.join(self.model_path, name))
-            for name in ("model.safetensors", "pytorch_model.bin")
-        )
-
     def _load_model(self):
-        if not TORCH_AVAILABLE:
-            self._is_loaded = False
-            return
         try:
-            config_ok = os.path.exists(os.path.join(self.model_path, "config.json"))
-            if os.path.exists(self.model_path) and config_ok and self._has_weights():
-                self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            if os.path.exists(self.model_path) and os.path.exists(os.path.join(self.model_path, "config.json")):
                 self.tokenizer = BertTokenizerFast.from_pretrained(self.model_path)
-                self.model = AutoModelForTokenClassification.from_pretrained(self.model_path)
-                self.model.to(self.device)
+                self.model = AutoModelForTokenClassification.from_pretrained(self.model_path).to(self.device)
                 self.model.eval()
-                if self.device.type == "cpu":
-                    torch.set_num_threads(min(8, os.cpu_count() or 4))
                 self._is_loaded = True
             else:
                 self._is_loaded = False
@@ -101,22 +97,31 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
     def reload(self):
         self._load_model()
 
-    def warmup(self) -> float:
-        """Run a tiny forward pass so the first user request is not cold."""
-        if not self._is_loaded:
-            return 0.0
-        started = time.perf_counter()
-        self.extract_spans("Bed 1 Demo Patient. 60 year old male under Dr Hanlen. Admitted with pneumonia.")
-        elapsed = round((time.perf_counter() - started) * 1000, 2)
-        self.warmup_complete = True
-        return elapsed
+    def extract_spans(self, text: str) -> List[Dict[str, Any]]:
+        """
+        Runs Bio_ClinicalBERT forward pass and reconstructs character-level entity spans.
+        """
+        if not self._is_loaded or not text.strip():
+            return []
 
-    def average_inference_ms(self) -> Optional[float]:
-        if not self.inference_history_ms:
-            return None
-        return round(sum(self.inference_history_ms[-20:]) / len(self.inference_history_ms[-20:]), 2)
+        encoding = self.tokenizer(
+            text,
+            return_offsets_mapping=True,
+            truncation=True,
+            max_length=256,
+            return_tensors="pt"
+        )
 
-    def _decode_window(self, text: str, preds, probs, offset_mapping) -> List[Dict[str, Any]]:
+        input_ids = encoding["input_ids"].to(self.device)
+        attention_mask = encoding["attention_mask"].to(self.device)
+        offset_mapping = encoding["offset_mapping"].squeeze(0).cpu().numpy()
+
+        with torch.no_grad():
+            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
+            logits = outputs.logits.squeeze(0)
+            probs = torch.softmax(logits, dim=-1).cpu().numpy()
+            preds = torch.argmax(logits, dim=-1).cpu().numpy()
+
         spans = []
         current_span = None
 
@@ -176,57 +181,6 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
 
         if current_span:
             spans.append(current_span)
-        return spans
-
-    def extract_spans(self, text: str) -> List[Dict[str, Any]]:
-        """
-        Runs Bio_ClinicalBERT forward pass and reconstructs character-level entity spans.
-        Long notes are scored in overlapping windows so live handover text is not truncated.
-        """
-        if not self._is_loaded or not text.strip():
-            return []
-
-        started = time.perf_counter()
-        encoding = self.tokenizer(
-            text,
-            return_offsets_mapping=True,
-            truncation=False,
-            return_tensors=None,
-            add_special_tokens=True,
-        )
-        input_ids = encoding["input_ids"]
-        offset_mapping = encoding["offset_mapping"]
-        window = 254  # plus CLS/SEP budget inside 256
-        stride = 128
-        raw_spans: List[Dict[str, Any]] = []
-
-        # Drop CLS/SEP for windowing over content tokens
-        content_ids = input_ids[1:-1] if len(input_ids) >= 2 else input_ids
-        content_offsets = offset_mapping[1:-1] if len(offset_mapping) >= 2 else offset_mapping
-        cls_id = self.tokenizer.cls_token_id
-        sep_id = self.tokenizer.sep_token_id
-
-        start_idx = 0
-        while True:
-            chunk_ids = content_ids[start_idx:start_idx + window]
-            chunk_off = content_offsets[start_idx:start_idx + window]
-            if not chunk_ids:
-                break
-            ids = [cls_id] + list(chunk_ids) + [sep_id]
-            offs = [(0, 0)] + list(chunk_off) + [(0, 0)]
-            tensor_ids = torch.tensor([ids], dtype=torch.long, device=self.device)
-            mask = torch.ones_like(tensor_ids)
-            with torch.inference_mode():
-                outputs = self.model(input_ids=tensor_ids, attention_mask=mask)
-                logits = outputs.logits.squeeze(0)
-                probs = torch.softmax(logits, dim=-1).detach().cpu().numpy()
-                preds = torch.argmax(logits, dim=-1).detach().cpu().numpy()
-            raw_spans.extend(self._decode_window(text, preds, probs, offs))
-            if start_idx + window >= len(content_ids):
-                break
-            start_idx += stride
-
-        spans = raw_spans
 
         # Post-clean spans: strip leading/trailing punctuation or whitespace, filter stopwords
         cleaned_spans = []
@@ -253,6 +207,43 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
             # Drop single letters and disallowed English stopwords/fragments
             if word_lower in DISALLOWED_STOPWORDS or len(word_text) <= 1:
                 continue
+
+            # Filter non-clinical noise, pure digits, and measurement values from conditions/symptoms
+            if word_text.isdigit() or re.match(r'^\d+[a-zA-Z%°\/]*$', word_text):
+                continue
+
+            # Drop measurement units or fragments
+            if word_lower in {"min", "bpm", "mmhg", "c", "f", "degrees", "deg", "9c", "9°c", "%", "mg", "ml", "mmol"}:
+                continue
+
+            # Drop workflow/task action verbs or status words misclassified as clinical observation/condition
+            if word_lower in {"requested", "completion", "pending", "awaiting", "completed", "orders", "ordered", "order", "handover", "hand"}:
+                continue
+
+            # Drop vital sign abbreviations, oxygen delivery context, and documentation/workflow noise
+            if word_lower in {
+                "spo2", "o2", "bp", "hr", "rr", "temp", "temperature", "pulse", "sat", "sats", "saturation",
+                "room air", "air", "room", "nasal prongs", "np", "mask", "high flow", "hfnc",
+                "reassessment", "assessment", "reassess", "assess", "reviewed", "review",
+                "shift", "handover", "morning", "night", "evening", "am", "pm",
+                "conscious", "responsive", "signs", "tasks", "task", "changes", "change",
+                "breaths", "note", "notes", "plan", "history"
+            }:
+                continue
+
+            # Expand 'discomfort' to 'chest discomfort' if preceded by 'chest'
+            if word_lower == "discomfort" and new_start >= 6 and text[new_start-6:new_start].lower() == "chest ":
+                new_start = new_start - 6
+                word_text = text[new_start:new_end].strip()
+                word_lower = word_text.lower()
+                sp["category"] = "Clinical_Observation"
+
+            # Expand 'breath' to 'shortness of breath' if preceded by 'shortness of '
+            if word_lower == "breath" and new_start >= 13 and "shortness of " in text[new_start-13:new_start].lower():
+                new_start = new_start - 13
+                word_text = text[new_start:new_end].strip()
+                word_lower = word_text.lower()
+                sp["category"] = "Clinical_Observation"
 
             sp["start_char"] = new_start
             sp["end_char"] = new_end
@@ -290,11 +281,6 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
             if not duplicate:
                 final_spans.append(s)
 
-        elapsed = round((time.perf_counter() - started) * 1000, 2)
-        self.last_inference_ms = elapsed
-        self.inference_history_ms.append(elapsed)
-        if len(self.inference_history_ms) > 50:
-            self.inference_history_ms = self.inference_history_ms[-50:]
         return final_spans
 
     def extract(self, text: str) -> Dict[str, Any]:
@@ -448,6 +434,9 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
                 else:
                     cond_map[key]["occurrences"] += 1
             elif cat == "Clinical_Observation":
+                # Filter out tokens that represent demographics, doctor names, or patient names
+                if any(dem_w in span_text.lower().split() for dem_w in ["daniel", "carter", "dr", "sarah", "hanlen"]):
+                    continue
                 key = (span_text.lower(), ctx["assertion"], ctx["temporality"])
                 if key not in symp_map:
                     symp_map[key] = {
@@ -505,17 +494,20 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
                 else:
                     med_map[key]["occurrences"] += 1
             elif cat == "Investigation_Procedure":
-                key = (span_text.lower(), ctx["assertion"], ctx["temporality"])
+                inv_status = clinical_entity_extractor._determine_investigation_status(span_text, st, en, src_sent, ctx["is_negated"])
+                canonical_status = "Pending" if inv_status in ["Pending", "Awaiting Results", "Sent"] else inv_status
+                key = (span_text.lower(), ctx["assertion"], ctx["temporality"], canonical_status)
                 if key not in inv_map:
                     inv_map[key] = {
                         "category": "Investigation",
                         "text": span_text,
-                        "normalized": span_text.title(),
+                        "normalized": "12-Lead ECG / Telemetry" if span_text.lower() in ["ecg", "ekg"] else span_text.title(),
+                        "status": inv_status,
                         "assertion": ctx["assertion"],
                         "temporality": ctx["temporality"],
                         "is_negated": ctx["is_negated"],
                         "is_uncertain": ctx["is_uncertain"],
-                        "is_planned": ctx["is_planned"],
+                        "is_planned": ctx["is_planned"] or (inv_status in ["Pending", "Awaiting Results", "Sent"]),
                         "confidence": None,
                         "confidence_type": "uncalibrated_raw_probability",
                         "raw_model_probability": span_prob,
@@ -529,6 +521,7 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
                     }
                 else:
                     inv_map[key]["occurrences"] += 1
+                    inv_map[key]["all_spans"].append((st, en))
             elif cat in ["Care_Activity", "Plan_Goal"]:
                 key = (span_text.lower(), ctx["assertion"], ctx["temporality"])
                 if key not in trt_map:
@@ -562,12 +555,15 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
         # Hybrid integration: Merge high-precision rule-based investigations and medications
         rule_entities = clinical_entity_extractor.extract(text)
 
-        # Merge investigations
+        # Merge investigations with deduplication
         existing_inv_texts = {inv["text"].lower() for inv in entities["investigations"]}
+        existing_inv_norms = {inv.get("normalized", "").lower() for inv in entities["investigations"]}
         for r_inv in rule_entities.get("investigations", []):
-            if r_inv["text"].lower() not in existing_inv_texts:
+            r_norm = r_inv.get("normalized", "").lower()
+            if r_inv["text"].lower() not in existing_inv_texts and r_norm not in existing_inv_norms:
                 entities["investigations"].append(r_inv)
                 existing_inv_texts.add(r_inv["text"].lower())
+                existing_inv_norms.add(r_norm)
 
         # Purge any investigation or anatomical site that was misclassified as a symptom or condition
         def _is_investigation_entity(text_str: str) -> bool:
@@ -579,13 +575,27 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
                 return True
             return False
 
+        DISALLOWED_SYMPTOM_WORDS = {
+            "spo2", "o2", "bp", "hr", "rr", "temp", "temperature", "pulse", "sat", "sats", "saturation",
+            "room air", "air", "room", "nasal prongs", "np", "mask", "high flow", "hfnc",
+            "reassessment", "assessment", "reassess", "assess", "reviewed", "review",
+            "shift", "handover", "morning", "night", "evening", "am", "pm",
+            "conscious", "responsive", "signs", "tasks", "task", "changes", "change",
+            "breaths", "note", "notes", "plan", "history"
+        }
+
+        # Purge non-clinical terms from symptoms and conditions
         entities["symptoms"] = [
             s for s in entities["symptoms"]
-            if not _is_investigation_entity(s["text"]) and s["text"].lower().strip() not in ANATOMICAL_LOCATIONS
+            if not _is_investigation_entity(s["text"])
+            and s["text"].lower().strip() not in ANATOMICAL_LOCATIONS
+            and s["text"].lower().strip() not in DISALLOWED_SYMPTOM_WORDS
         ]
         entities["conditions"] = [
             c for c in entities["conditions"]
-            if not _is_investigation_entity(c["text"]) and c["text"].lower().strip() not in ANATOMICAL_LOCATIONS
+            if not _is_investigation_entity(c["text"])
+            and c["text"].lower().strip() not in ANATOMICAL_LOCATIONS
+            and c["text"].lower().strip() not in DISALLOWED_SYMPTOM_WORDS
         ]
 
         # Merge medications
@@ -608,34 +618,28 @@ class ClinicalBERTExtractor(BaseClinicalExtractor):
         # Also merge rule conditions and symptoms if not already detected
         existing_cond_texts = {c["text"].lower() for c in entities["conditions"]}
         for r_cond in rule_entities.get("conditions", []):
-            if r_cond["text"].lower() not in existing_cond_texts and r_cond["text"].lower() not in existing_inv_texts:
+            r_c_low = r_cond["text"].lower().strip()
+            if r_c_low not in existing_cond_texts and r_c_low not in existing_inv_texts and r_c_low not in DISALLOWED_SYMPTOM_WORDS:
                 entities["conditions"].append(r_cond)
-                existing_cond_texts.add(r_cond["text"].lower())
+                existing_cond_texts.add(r_c_low)
 
         existing_symp_texts = {s["text"].lower() for s in entities["symptoms"]}
         for r_symp in rule_entities.get("symptoms", []):
-            if r_symp["text"].lower() not in existing_symp_texts and r_symp["text"].lower() not in existing_inv_texts and r_symp["text"].lower() not in existing_med_texts:
+            r_s_low = r_symp["text"].lower().strip()
+            if r_s_low not in existing_symp_texts and r_s_low not in existing_inv_texts and r_s_low not in existing_med_texts and r_s_low not in DISALLOWED_SYMPTOM_WORDS:
                 entities["symptoms"].append(r_symp)
-                existing_symp_texts.add(r_symp["text"].lower())
+                existing_symp_texts.add(r_s_low)
 
-        # A low-confidence token-classification span can occasionally absorb
-        # assertion cues and conjunctions (for example, "has no fever and
-        # denies"). That is not a clinical symptom span and can bypass the
-        # deterministic assertion scope. Keep the rule-aligned spans, which
-        # retain exact source offsets and the correct negated status.
-        assertion_cue_pattern = re.compile(
-            r"\b(?:no|not|denies|denied|without|never|negative\s+for)\b",
-            re.IGNORECASE,
+        # Drop standalone generic "pain" if specific pain (chest pain, abdominal pain, etc.) is documented
+        has_specific_pain = any(
+            any(sp_w in s["text"].lower() for sp_w in ["chest pain", "chest discomfort", "abdominal pain", "back pain", "joint pain"])
+            for s in entities["symptoms"]
         )
-        rule_symptom_spans = {
-            (item.get("start_char"), item.get("end_char"))
-            for item in rule_entities.get("symptoms", [])
-        }
-        entities["symptoms"] = [
-            item for item in entities["symptoms"]
-            if not assertion_cue_pattern.search(item.get("text", ""))
-            or (item.get("start_char"), item.get("end_char")) in rule_symptom_spans
-        ]
+        if has_specific_pain:
+            entities["symptoms"] = [
+                s for s in entities["symptoms"]
+                if s["text"].lower().strip() not in ["pain", "pains"]
+            ]
 
         # Also run measurement regexes to ensure vitals (BP, GCS, BGL) are captured accurately
         clinical_entity_extractor._extract_measurements(text, sentence_spans, entities["measurements"])

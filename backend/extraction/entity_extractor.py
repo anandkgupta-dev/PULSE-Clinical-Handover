@@ -265,7 +265,7 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
             (r"\b(?:mrsa)\b", "MRSA Colonization/Infection"),
             (r"\b(?:congestive\s*cardiac\s*failure|heart\s*failure|ccf)\b", "Congestive Cardiac Failure"),
             (r"\b(?:dementia|alzheimer['’]s)\b", "Dementia / Cognitive Impairment"),
-            (r"\b(?:epilepsy|seizure\s*disorder)\b", "Epilepsy / Seizure Disorder"),
+            (r"\b(?:epilepsy|seizure\s*disorder|seizure\s*activity|seizures?|convulsions?|fits?)\b", "Seizure Activity / Epilepsy"),
             (r"\b(?:osteoarthritis|rheumatoid\s*arthritis|arthritis|oa|ra)\b", "Arthritis"),
             (r"\b(?:parkinson['’]s|parkinsons)\b", "Parkinson's Disease"),
             (r"\b(?:pneumonia)\b", "Pneumonia"),
@@ -280,12 +280,12 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
 
         # Symptoms
         self.symptom_patterns = [
-            (r"\b(?:previous\s*chest\s*pains?|chest\s*pain[s]?)\b", "Chest Pain / Angina Symptoms"),
+            (r"\b(?:previous\s*chest\s*pains?|chest\s*(?:pain[s]?|discomfort|tightness|pressure))\b", "Chest Pain / Discomfort"),
             (r"\b(?:headache[s]?)\b", "Headache (Cephalgia)"),
             (r"\b(?:vertigo)\b", "Vertigo (Vestibular)"),
             (r"\b(?:tinnitus)\b", "Tinnitus"),
             (r"\b(?:photophobia)\b", "Photophobia (Light Sensitivity)"),
-            (r"\b(?:pain[s]?|abdominal\s*pain|back\s*pain|joint\s*pain)\b", "Pain"),
+            (r"\b(?:abdominal\s*pain|back\s*pain|joint\s*pain|severe\s*pain|\bpain[s]?\b)\b", "Pain"),
             (r"\b(?:nausea|vomiting|emesis)\b", "Nausea / Emesis"),
             (r"\b(?:dizziness|lightheadedness|dizzy)\b", "Dizziness / Presyncope"),
             (r"\b(?:shortness\s*of\s*breath|dyspnoea|dyspnea|sob)\b", "Dyspnea / Shortness of Breath"),
@@ -330,7 +330,7 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
             (r"\b(?:brain\s*mri|mri(?:\s*scan)?)\b", "Brain Magnetic Resonance Imaging (MRI)"),
             (r"\b(?:carotid\s*doppler|doppler\s*ultrasound|carotid\s*ultrasound)\b", "Carotid Doppler Ultrasound"),
             (r"\b(?:ct(?:\s*(?:head|brain|chest|abdomen|pelvis|scan))?|computed\s*tomography(?:\s*(?:head|brain|chest|abdomen|pelvis))?)\b", "Computed Tomography (CT Scan)"),
-            (r"\b(?:ecg|electrocardiogram|telemetry|cardiac\s*monitor(?:ing)?)\b", "12-Lead ECG / Telemetry"),
+            (r"\b(?:ecg|ekg|electrocardiogram|telemetry|cardiac\s*monitor(?:ing)?)\b", "12-Lead ECG / Telemetry"),
             (r"\b(?:wbc|white\s*blood\s*(?:cells?|count))\b", "White Blood Cell Count (WBC)"),
             (r"\b(?:rbc|red\s*blood\s*(?:cells?|count))\b", "Red Blood Cell Count (RBC)"),
             (r"\b(?:platelets?|platelettes?)\b", "Platelet Count"),
@@ -364,8 +364,9 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
             (r"\b(?:obs|observations)(?:\s*(?:are|were)?)?\s*(stable|unstable|satisfactory|within\s*normal\s*limits)\b", "General Vital Observations"),
             (r"\b(?:pupils?\s*(?:are\s*)?equal\s*and\s*reactive)\b", "Pupillary Reflex"),
             (r"\b(?:hr|heart\s*rate|pulse)(?:\s*(?:is|was|of)?)?\s*(\d{2,3}(?:\s*bpm)?)\b", "Heart Rate"),
-            (r"\b(?:temp|temperature)(?:\s*(?:is|was|of)?)?\s*(\d{2}(?:\.\d)?(?:\s*(?:c|degrees))?)\b", "Core Temperature"),
-            (r"\b(?:sats|spo2|oxygen\s*saturation)(?:\s*(?:is|was|of)?)?\s*(\d{2,3}\s*%(?:\s*on\s*air|\s*on\s*oxygen)?)\b", "Pulse Oximetry (SpO2)"),
+            (r"\b(?:temp|temperature)(?:\s*(?:is|was|of)?)?\s*(\d{2}(?:\.\d)?(?:\s*(?:c|degrees|°c|°|f|°f))?)\b", "Core Temperature"),
+            (r"\b(?:sats|spo2|oxygen\s*saturation)(?:\s*(?:is|was|of)?)?\s*(\d{2,3}\s*%(?:\s*on\s*air|\s*on\s*oxygen)?)(?!\w)", "Pulse Oximetry (SpO2)"),
+            (r"\b(?:rr|respiratory\s*rate|resp\s*rate)(?:\s*(?:is|was|of)?)?\s*(\d{1,2}(?:\s*(?:\/min|bpm|breaths?\s*per\s*minute|breaths?\/min))?)\b", "Respiratory Rate"),
             (r"\b(?:bgl|bgls|rbs|random\s*blood\s*sugar|blood\s*glucose|blood\s*sugar|bsl)(?:\s*(?:trend\s*used\s*to\s*be|was|is|running)?)?\s*(high(?:\s*during\s*the\s*am)?|low|normal|\d+(\.\d+)?(?:\s*(?:mmol/l|mg/dl))?)\b", "Blood Glucose Value (BGL)")
         ]
 
@@ -618,11 +619,12 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
 
         s_lower = source_sent.lower()
 
-        # 1. Awaiting Results (check before generic pending)
+        # 1. Awaiting Results / Completion
         if (
-            re.search(r"\b(?:awaiting|waiting\s+for)\b.*?\b(?:results?|reports?|findings?)\b", s_lower)
-            or re.search(r"\b(?:awaiting|waiting\s+for)\b", s_lower)
+            re.search(r"\b(?:awaiting|waiting\s+for)\b.*?\b(?:completion|results?|reports?|findings?)\b", s_lower)
+            or re.search(r"\b(?:awaiting\s+completion|awaiting\s+results?)\b", s_lower)
             or re.search(r"\b(?:results?|reports?|findings?)\s+(?:are\s+)?(?:awaited|pending)\b", s_lower)
+            or re.search(r"\b(?:has\s+been\s+requested|requested)\b.*?\b(?:awaiting|pending)\b", s_lower)
         ):
             return "Awaiting Results"
 
@@ -630,12 +632,12 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
         if re.search(r"\b(?:sent(?:\s+off|\s+to\s+lab|\s+for\s+testing)?|collected)\b", s_lower) and not re.search(r"\b(?:completed|returned|received)\b", s_lower):
             return "Sent"
 
-        # 3. Completed (explicitly documented as completed/done/returned)
-        if re.search(r"\b(?:completed|done|returned\s+from|came\s+back\s+from|had\s+a)\b", s_lower) and not re.search(r"\b(?:is\s+pending|pending|planned(?:\s+for)?|scheduled(?:\s+for)?|booked(?:\s+for)?)\b", s_lower):
+        # 3. Completed (explicitly documented as completed/done/returned/received)
+        if re.search(r"\b(?:completed|done|returned\s+from|came\s+back\s+from|had\s+a|received)\b", s_lower) and not re.search(r"\b(?:is\s+pending|pending|planned(?:\s+for)?|scheduled(?:\s+for)?|booked(?:\s+for)?|awaiting)\b", s_lower):
             return "Completed"
 
-        # 4. Pending / Scheduled / Ordered
-        if re.search(r"\b(?:is\s+pending|pending|planned(?:\s+for)?|scheduled(?:\s+for)?|booked(?:\s+for)?|to\s+be\s+done|needs\s+another|ordered|order\s+test)\b", s_lower):
+        # 4. Pending / Scheduled / Ordered / Requested
+        if re.search(r"\b(?:is\s+pending|pending|planned(?:\s+for)?|scheduled(?:\s+for)?|booked(?:\s+for)?|to\s+be\s+done|needs\s+another|ordered|order\s+test|requested)\b", s_lower):
             return "Pending"
 
         # 5. Documented without explicit status
@@ -652,8 +654,11 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
 
                 inv_status = self._determine_investigation_status(matched_text, m.start(), m.end(), source_sent, ctx["is_negated"]) if category_label == "Investigation" else None
 
-                # Key preserves assertion, temporality, and investigation status
-                dedup_key = (normalized_name, ctx["assertion"], ctx["temporality"], inv_status) if category_label == "Investigation" else (normalized_name, ctx["assertion"], ctx["temporality"])
+                # For investigations, unify pending/awaiting variants to prevent duplicate cards for the same test fact
+                canonical_inv_status = "Pending" if (inv_status in ["Pending", "Awaiting Results", "Sent"]) else inv_status
+
+                # Key preserves assertion, temporality, and canonical status
+                dedup_key = (normalized_name, ctx["assertion"], ctx["temporality"], canonical_inv_status) if category_label == "Investigation" else (normalized_name, ctx["assertion"], ctx["temporality"])
                 if dedup_key not in matched_dict:
                     entity_record = {
                         "category": category_label,
@@ -684,6 +689,12 @@ class HybridClinicalEntityExtractor(ClinicalEntityExtractor):
                 else:
                     matched_dict[dedup_key]["all_spans"].append(span)
                     matched_dict[dedup_key]["occurrences"] += 1
+
+        # For symptoms: drop standalone generic "pain" if a specific pain is matched
+        if category_label == "Symptom":
+            has_specific_pain = any("chest" in k[0].lower() or "abdominal" in k[0].lower() or "back" in k[0].lower() or "joint" in k[0].lower() for k in matched_dict)
+            if has_specific_pain:
+                matched_dict = {k: v for k, v in matched_dict.items() if v["text"].lower() not in ["pain", "pains"]}
 
         for item in matched_dict.values():
             output_list.append(item)

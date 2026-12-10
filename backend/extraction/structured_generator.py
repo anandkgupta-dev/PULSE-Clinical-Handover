@@ -22,11 +22,17 @@ class StructuredHandoverGenerator:
             (r"\b(?:advised\s+to\s+take\s+fresh\s*(?:air|hair)|take\s+fresh\s*(?:air|hair)|fresh\s*(?:air|hair))\b", "Fresh Air & Ambulation Advice"),
             (r"\b(?:doctor\s+advised\s+to\s+[^.,;\n]+|advised\s+to\s+[^.,;\n]+|told\s+(?:him|her|patient)\s+to\s+[^.,;\n]+)\b", "Clinician Care Advice / Directive"),
             (r"\b([a-zA-Z\s]+?)\s+(?:is\s+)?planned\s+for\s+([a-zA-Z0-9\s]+)", "Scheduled Clinical Action / Procedure"),
-            (r"\b([a-zA-Z\s]+?(?:ct|mri|scan|x-?ray|ultrasound|doppler|blood\s*test|pathology|biopsy|culture[s]?|report))\s+(?:is\s+)?pending\b", "Pending Diagnostic Investigation"),
-            (r"\b(?:awaiting|waiting\s+for)\s+([a-zA-Z\s]+?(?:results?|report|findings?))\b", "Pending Diagnostic Investigation"),
+            (r"\b([a-zA-Z\s]*?(?:ecg|ekg|ct|mri|scan|x-?ray|ultrasound|doppler|blood\s*test|pathology|biopsy|culture[s]?|report))\s+(?:(?:has\s+been\s+requested\s+and\s+)?is\s+(?:still\s+)?awaiting\s+completion|(?:is\s+)?pending|(?:is\s+still\s+)?awaiting\s+completion)\b", "Pending Diagnostic Investigation"),
+            (r"\b(?:awaiting|waiting\s+for)\s+([a-zA-Z\s]+?(?:completion|results?|report|findings?))\b", "Pending Diagnostic Investigation"),
+            (r"\b(?:[a-zA-Z\s]*?clinician\s+review|[a-zA-Z\s]*?doctor\s+review|[a-zA-Z\s]*?team\s+review|medical\s+review)\s+(?:is|remains|still)\s+pending\b", "Pending Clinician Review"),
+            (r"\b([a-zA-Z\s]*?\b(?:neurological|neuro|cardiac|respiratory|clinical|medical|surgical|wound)?\s*(?:reassessment|assessment|review|evaluation|monitoring|workup))\s+(?:is|remains|still)\s+(?:still\s+)?pending\b", "Pending Clinical Reassessment / Review"),
+            (r"\b(?:a|an)\s+([a-zA-Z\s]+?\b(?:reassessment|assessment|review|evaluation|investigation))\s+(?:is|remains)\s+pending\b", "Pending Clinical Reassessment / Review"),
+            (r"\b([a-zA-Z\s]+?\b(?:reassessment|assessment|review|evaluation))\s+is\s+pending\b", "Pending Clinical Reassessment / Review"),
+            (r"\b(?:reassess(?:ment)?\s+([^.,;\n]+))\b", "Clinical Reassessment Scheduled"),
             (r"\b(?:needs\s+another|rescheduled|needs|waiting\s+for|awaiting)\s+([^.,;]+)", "Diagnostic Scheduling Pending"),
             (r"\b(?:still\s+for\s+referral\s+to|referral\s+to)\s+([^.,;]+)", "Allied Health / Specialist Referral"),
             (r"\b(?:still\s+need\s+(?:the\s+)?team\s+to\s+review|still\s+for\s+review|needs?\s+review)\s*([^.,;]*)", "Medical Team Review Pending"),
+            (r"\b(?:hand\s*over\s+(?:the\s+)?(?:pending|outstanding)\s+([^.,;]+?)\s+to\s+(?:the\s+)?next\s+shift)\b", "Shift Handover Continuity Task"),
             (r"\b(?:just\s+ask\s+the\s+doctor\s+for\s+the\s+next\s+dose|ask\s+doctor)\b", "Medication Dosing Clarification Required"),
             (r"\b(?:needs?\s+assistance|needs?\s+help)\b", "Patient Care Assistance Required"),
             (r"\b(?:still\s+under\s+monitoring|continuous\s+monitoring)\b", "Ongoing Active Monitoring Required"),
@@ -41,6 +47,8 @@ class StructuredHandoverGenerator:
             (r"\b(?:follow-?up\s+(?:appointment|with|by)|outpatient\s+clinic)\b", "Outpatient Follow-Up"),
             (r"\b(?:monitor\s+(?:bgl|bp|blood\s*pressure|vital\s*signs|sats))\b", "Targeted Parameter Monitoring"),
             (r"\b(?:referral\s+to\s+([a-zA-Z\s]+))\b", "Specialist Consultation Follow-Up"),
+            (r"\b(?:hand\s*over\s+[^.,;]+?\s+to\s+(?:the\s+)?next\s+shift)\b", "Shift Handover Continuity Follow-Up"),
+            (r"\b(?:continue\s+observation)\b", "Ongoing Clinical Observation Directive"),
             (r"\b(?:needs\s+another\s+carotid\s+doppler\s+appointment)\b", "Ultrasound Unit Rescheduling"),
             (r"\b(?:(?:patient\s+)?(?:have\s+to\s+|has\s+to\s+|should\s+|to\s+)?(?:come|return|meet(?:\s+me)?|follow[- ]?up|attend|review)(?:\s+(?:back|again))?\s+(?:after|in)\s+(\d+\s*(?:days?|weeks?|months?))(?:\s+after\s+[^.,;\n]+)?)\b", "Scheduled Clinical Review / Follow-Up"),
             (r"\b(?:meet(?:\s+me)?\s+(?:after|in)\s+(\d+\s*(?:days?|weeks?|months?)))\b", "Scheduled Clinical Review / Follow-Up"),
@@ -115,14 +123,18 @@ class StructuredHandoverGenerator:
             for inv in entities.get("investigations", []):
                 if inv.get("is_negated"):
                     continue
-                if inv.get("status") in ["Pending", "Awaiting Results"]:
-                    key = ("Pending Diagnostic Investigation", inv.get("source_sentence", "").lower())
-                    if key not in seen and not any(inv.get("text", "").lower() in t["task"].lower() for t in pending_tasks):
+                if inv.get("status") in ["Pending", "Awaiting Results", "Sent", "Awaiting Completion", "Awaiting Completion / Pending"] or inv.get("is_planned"):
+                    inv_text = inv.get("text") or inv.get("normalized") or "Investigation"
+                    if any(inv_text.lower() in t["task"].lower() for t in pending_tasks):
+                        continue
+                    key = ("Pending Diagnostic Investigation", inv_text.lower())
+                    if key not in seen:
                         seen.add(key)
                         is_urgent = any(w in inv.get("source_sentence", "").lower() for w in ["urgent", "urgently", "stat", "emergency", "critical", "immediate", "code blue"])
-                        priority = "High" if is_urgent else "Unassigned / Awaiting Clinician Triage"
+                        priority = "High" if is_urgent else "Medium"
+                        task_desc = f"{inv_text.upper() if len(inv_text) <= 4 else inv_text.capitalize()} is pending completion"
                         pending_tasks.append({
-                            "task": f"{inv.get('text', '').capitalize()} is pending",
+                            "task": task_desc,
                             "type": "Pending Diagnostic Investigation",
                             "priority": priority,
                             "status": "Pending",
@@ -151,11 +163,47 @@ class StructuredHandoverGenerator:
                         "end_char": ev.get("end_char", 0)
                     })
 
-        # Deduplicate tasks
+        # Structured list parser for "Pending tasks:" blocks
+        task_block_match = re.search(r'\b(?:pending\s+tasks?|tasks?|action\s+items?|plan):\s*([\s\S]+?)(?=\n\s*\n|\Z)', text, re.I)
+        if task_block_match:
+            block_text = task_block_match.group(1)
+            for line in block_text.splitlines():
+                line = line.strip()
+                m_item = re.match(r'^(?:\d+\.|\*|-|•)\s*(.+)$', line)
+                if m_item:
+                    task_text = m_item.group(1).strip()
+                    if len(task_text) > 3:
+                        t_type = "Clinical Pending Action"
+                        if "reassess" in task_text.lower():
+                            t_type = "Clinical Reassessment Scheduled"
+                        elif "review" in task_text.lower():
+                            t_type = "Scheduled Clinical Review / Consultation"
+                        elif "assessment" in task_text.lower():
+                            t_type = "Pending Clinical Assessment"
+                        elif any(w in task_text.lower() for w in ["communicate", "hand over", "notify"]):
+                            t_type = "Clinical Communication Directive"
+
+                        key = (t_type, task_text.lower())
+                        if key not in seen:
+                            seen.add(key)
+                            line_start = text.find(line)
+                            pending_tasks.append({
+                                "task": task_text.rstrip("."),
+                                "type": t_type,
+                                "priority": "Medium",
+                                "status": "Pending",
+                                "timing": None,
+                                "source_sentence": line,
+                                "start_char": line_start if line_start != -1 else 0,
+                                "end_char": (line_start + len(line)) if line_start != -1 else len(line)
+                            })
+
+        # Deduplicate tasks (subsuming shorter substrings into more specific tasks)
+        sorted_tasks = sorted(pending_tasks, key=lambda x: len(x.get("task", "")), reverse=True)
         deduped = []
-        for pt in pending_tasks:
+        for pt in sorted_tasks:
             t_low = pt["task"].lower()
-            if not any(t_low == existing["task"].lower() for existing in deduped):
+            if not any(t_low in existing["task"].lower() for existing in deduped):
                 deduped.append(pt)
 
         return deduped
@@ -427,7 +475,16 @@ class StructuredHandoverGenerator:
         assessment_items = []
         for m in entities.get("measurements", []):
             m_label = m.get("type") or m.get("normalized") or "Measurement"
-            assessment_items.append(f"{m_label}: {m['text']}")
+            raw_val = m.get("text", "").strip()
+            clean_val = raw_val
+            # Extract concise value if raw text includes verbose label prefix
+            val_match = re.search(r'[:=]?\s*(\d{2,3}/\d{2,3}(?:\s*mmHg)?|\d{2,3}(?:\.\d)?\s*°?[FCfc]?|\d{2,3}\s*%(?:\s*on\s*[^.,;]+)?|\d{1,3}\s*(?:bpm|/min|breaths/min))\b', clean_val, re.I)
+            if val_match:
+                clean_val = val_match.group(1).strip()
+            elif clean_val.lower().startswith(m_label.lower()):
+                clean_val = clean_val[len(m_label):].strip(" :=")
+            assessment_items.append(f"{m_label}: {clean_val}")
+
         for med in entities.get("medications", []):
             dose_str = f" ({med.get('dosage')})" if med.get('dosage') else ""
             assessment_items.append(f"Administered / Prescribed: {med['normalized']}{dose_str}")
@@ -437,9 +494,32 @@ class StructuredHandoverGenerator:
             status = " [Planned]" if inv.get("is_planned") else ""
             assessment_items.append(f"Diagnostic Finding: {inv['normalized']}{status}")
 
+        # Pertinent Negative Clinical Observations
+        seen_negs = set()
+        for s in entities.get("symptoms", []) + entities.get("conditions", []):
+            if s.get("is_negated"):
+                neg_text = s.get("text", "").strip()
+                if neg_text.lower() not in seen_negs:
+                    seen_negs.add(neg_text.lower())
+                    if "seizure" in neg_text.lower():
+                        assessment_items.append(f"Pertinent Negative: No seizure activity observed during shift ('{neg_text}')")
+                    else:
+                        assessment_items.append(f"Pertinent Negative: Patient denies {neg_text}")
+
+        # Filter unclassified candidates covered by pending tasks, negatives, or noise
+        pending_task_sentences = {pt.get("source_sentence", "").strip().lower() for pt in pending_tasks}
         for unc in entities.get("unclassified_candidates", []):
-            s_text = unc.get("source_text") or unc.get("text")
-            assessment_items.append(f"Unclassified Note Statement (For Review): \"{s_text}\"")
+            s_text = (unc.get("source_text") or unc.get("text") or "").strip()
+            s_lower = s_text.lower()
+            if any(pt_sent in s_lower or s_lower in pt_sent for pt_sent in pending_task_sentences if len(pt_sent) > 5):
+                continue
+            if "seizure" in s_lower and any(neg in s_lower for neg in ["no", "not", "none", "denies"]):
+                continue
+            if re.search(r'\b(?:reassessment|assessment|review)\s+(?:remains?|is)\s+pending\b', s_lower):
+                continue
+            if re.search(r'\b(?:pending\s+tasks?|tasks?):\s*$', s_lower):
+                continue
+            assessment_items.append(f"Unclassified Note Statement (For Review): {s_text}")
 
         if has_critical_cue:
             cues_str = ", ".join([repr(c) for c in matched_cues])
@@ -615,10 +695,13 @@ class StructuredHandoverGenerator:
 
         unclassified_obs = []
         for unc in entities.get("unclassified_candidates", []):
-            s_text = unc.get("source_text") or unc.get("text")
-            m_method = unc.get("extraction_method", "open_vocabulary")
-            r_stat = unc.get("review_status", "flagged_for_review")
-            unclassified_obs.append(f"\"{s_text}\" (Method: {m_method}, Review Status: {r_stat})")
+            s_text = unc.get("source_text") or unc.get("text") or ""
+            is_pending_captured = any(pt.get("task", "").lower() in s_text.lower() or s_text.lower() in pt.get("task", "").lower() or s_text.lower() in pt.get("source_sentence", "").lower() for pt in pending_tasks)
+            is_neg_captured = any(c.get("text", "").lower() in s_text.lower() for c in entities.get("conditions", []) if c.get("assertion") == "Negated")
+            if not is_pending_captured and not is_neg_captured:
+                m_method = unc.get("extraction_method", "open_vocabulary")
+                r_stat = unc.get("review_status", "flagged_for_review")
+                unclassified_obs.append(f"\"{s_text}\" (Method: {m_method}, Review Status: {r_stat})")
 
         return {
             "patient_information": patient_info_list,
